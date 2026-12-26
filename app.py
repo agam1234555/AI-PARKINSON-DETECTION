@@ -1,93 +1,52 @@
-import streamlit as st
-from utils import multimodal_prediction
-import tempfile
 import os
+import tempfile
 
-st.set_page_config(
-    page_title="Multimodal Parkinson’s Analyzer",
-    page_icon="🧠",
-    layout="centered",
-)
+import streamlit as st
 
-st.title("🧠 Multimodal Parkinson’s Detection System")
+from utils import EYE_WEIGHT, VOICE_WEIGHT, eye_ranges, multimodal_prediction
+from voice import VoiceError
 
-st.markdown(
-    "Upload a voice file and enter eye features to compute a weighted Parkinson’s risk score."
-)
+st.set_page_config(page_title="Parkinson's voice and eye screening", page_icon="🎙️", layout="centered")
 
-# -----------------------------
-# VOICE INPUT
-# -----------------------------
-st.subheader("🎙️ Voice Input")
-uploaded_file = st.file_uploader("Upload voice file (.wav or .mp3)", type=["wav", "mp3"])
+st.title("Voice and eye screening for Parkinson's")
+st.write("Upload a steady 'aaah' and enter six eye measurements. The app scores each one and combines them.")
+st.warning("Student research project. It cannot diagnose anyone. In tests on new people the voice score was only "
+           "slightly better than guessing.")
 
-# -----------------------------
-# EYE INPUT
-# -----------------------------
-st.subheader("👁️ Eye Movement Features")
+st.subheader("Voice")
+recorded = st.audio_input("Record an 'aaah' for about five seconds")
+uploaded = st.file_uploader("Or upload a recording", type=["wav", "mp3", "flac"])
+audio = uploaded or recorded
 
-blink_rate = st.number_input("Blink Rate", min_value=0.0)
-avg_blink_duration = st.number_input("Average Blink Duration", min_value=0.0)
-fixation_duration = st.number_input("Fixation Duration", min_value=0.0)
-fixation_variance = st.number_input("Fixation Variance", min_value=0.0)
-mean_saccade_velocity = st.number_input("Mean Saccade Velocity", min_value=0.0)
-peak_saccade_velocity = st.number_input("Peak Saccade Velocity", min_value=0.0)
+st.subheader("Eye movement")
+st.caption("Starts at the average of the training data, in that data's own units.")
+cols = st.columns(2)
+eye = [cols[i % 2].number_input(name, min_value=0.0, value=round(float(mean), 1), step=round(float(sd) / 10, 1))
+       for i, (name, mean, sd) in enumerate(eye_ranges())]
 
-eye_features = [
-    blink_rate,
-    avg_blink_duration,
-    fixation_duration,
-    fixation_variance,
-    mean_saccade_velocity,
-    peak_saccade_velocity
-]
-
-# -----------------------------
-# RUN ANALYSIS
-# -----------------------------
-if st.button("🔍 Run Analysis"):
-
-    if uploaded_file is None:
-        st.error("Please upload a voice file.")
+if st.button("Run analysis", type="primary"):
+    if audio is None:
+        st.error("Please record or upload a voice file first.")
         st.stop()
-
-    if all(v == 0 for v in eye_features):
-        st.error("Please enter valid eye feature values.")
-        st.stop()
-
-    with tempfile.NamedTemporaryFile(delete=False, suffix=".wav") as tmp:
-        tmp.write(uploaded_file.read())
-        audio_path = tmp.name
-
+    suffix = os.path.splitext(audio.name or "")[1] or ".wav"
+    with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as tmp:
+        tmp.write(audio.getvalue())
     try:
-        results = multimodal_prediction(audio_path, eye_features)
+        result = multimodal_prediction(tmp.name, eye)
+    except VoiceError as e:
+        st.error(str(e))
+        st.stop()
+    finally:
+        os.remove(tmp.name)
 
-        st.success("✅ Analysis Complete")
-
-        st.subheader("🧾 Results")
-
-        col1, col2 = st.columns(2)
-        col1.metric("Voice Probability", f"{results['Voice Probability']:.3f}")
-        col2.metric("Eye Probability", f"{results['Eye Probability']:.3f}")
-
-        st.metric("Final Weighted Risk Score", f"{results['Final Risk Score']:.3f}")
-
-        if results["Final Diagnosis"] == "Parkinson's":
-            st.error(f"Final Diagnosis: {results['Final Diagnosis']}")
-        else:
-            st.success(f"Final Diagnosis: {results['Final Diagnosis']}")
-
-        st.divider()
-
-        st.subheader("📊 Severity Estimation")
-        st.metric("Predicted Severity", f"{results['Predicted Severity']:.3f}")
-        st.metric("Adjusted Severity", f"{results['Adjusted Severity']:.3f}")
-
-        st.progress(float(results["Final Risk Score"]))
-
-    except Exception as e:
-        st.error(f"Error: {str(e)}")
-
-    os.remove(audio_path)
-
-st.caption("⚠️ This system is a research prototype and not a clinical diagnostic tool.")
+    st.subheader("Result")
+    a, b, c = st.columns(3)
+    a.metric("Voice score", f"{result['voice']:.0%}")
+    b.metric("Eye score", f"{result['eye']:.0%}")
+    c.metric("Combined score", f"{result['score']:.0%}")
+    st.progress(result["score"])
+    st.write(f"Combined = {VOICE_WEIGHT:.0%} voice + {EYE_WEIGHT:.0%} eye. "
+             + ("This is above the 50% line, so the pattern is closer to the Parkinson's group."
+                if result["raised"] else "This is below the 50% line, so the pattern is closer to the healthy group."))
+    with st.expander("Voice measurements"):
+        st.dataframe(result["features"].T.rename(columns={0: "Measured"}))

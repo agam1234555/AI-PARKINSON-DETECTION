@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parkinson's voice and eye screening</title>
+<meta name="description" content="Interactive demo of a student research project that scores voice and eye measurements for signs of Parkinson's.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23153b50'/%3E%3Cpath d='M4 16h5l3-8 5 17 4-12 2 3h5' fill='none' stroke='%23ffb38a' stroke-width='2.5'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #edf2f5; --panel: #fff; --ink: #153b50; --soft: #56707f; --line: #cfdbe2; --up: #d9552b; --down: #23836f; --note: #fff1e6; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #0c1d28; --panel: #132a38; --ink: #e8f0f4; --soft: #9db4c1; --line: #2b4657; --up: #ff8a5e; --down: #5cc9b0; --note: #3a2a20; } }
+  * { box-sizing: border-box; margin: 0; }
+  body { background: var(--bg); color: var(--ink); font: 400 16px/1.55 Figtree, system-ui, sans-serif; }
+  main { max-width: 1120px; margin: 0 auto; padding: 40px 20px 64px; }
+  h1 { font-size: clamp(30px, 5vw, 46px); font-weight: 800; line-height: 1.08; letter-spacing: -.025em; max-width: 18ch; }
+  h2 { font-size: 21px; font-weight: 800; letter-spacing: -.01em; }
+  p { max-width: 66ch; }
+  .lead { margin: 14px 0 18px; color: var(--soft); font-size: 18px; }
+  .note { background: var(--note); border-radius: 10px; padding: 12px 16px; max-width: none; }
+  .lab { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 24px; }
+  .panel { background: var(--panel); border-radius: 14px; padding: 20px; min-width: 0; }
+  .wide { grid-column: 1 / -1; }
+  .hint { color: var(--soft); font-size: 15px; margin: 4px 0 14px; }
+  .people { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  button { font: inherit; font-weight: 600; color: inherit; background: var(--bg); border: 2px solid transparent; border-radius: 9px; min-height: 44px; padding: 6px 10px; cursor: pointer; }
+  button:active { transform: scale(.98); }
+  button[aria-pressed=true] { border-color: var(--ink); }
+  :focus-visible { outline: 3px solid var(--up); outline-offset: 2px; }
+  .parts { margin-top: 18px; display: grid; gap: 7px; font-size: 14px; }
+  .part { display: grid; grid-template-columns: 9.5em 5.2em 1fr; align-items: center; gap: 10px; }
+  .part b { font-weight: 600; } .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .axis { position: relative; height: 12px; background: linear-gradient(var(--soft), var(--soft)) center / 1px 100% no-repeat; }
+  .axis i { position: absolute; top: 0; height: 100%; border-radius: 3px; transition: width .25s, left .25s; }
+  .key { display: flex; justify-content: space-between; color: var(--soft); font-size: 14px; margin-top: 10px; }
+  label { display: grid; grid-template-columns: 1fr auto; font-size: 15px; font-weight: 600; margin-top: 12px; }
+  label span:nth-child(2) { font-variant-numeric: tabular-nums; font-weight: 400; color: var(--soft); }
+  input[type=range] { grid-column: 1 / -1; width: 100%; height: 30px; accent-color: var(--ink); }
+  .result { display: grid; grid-template-columns: auto 1fr; gap: 12px 28px; align-items: center; }
+  .big { font-size: 68px; font-weight: 800; line-height: 1; letter-spacing: -.04em; font-variant-numeric: tabular-nums; min-width: 2.2em; }
+  .track { position: relative; height: 34px; border-radius: 8px; background: var(--bg); overflow: hidden; display: flex; }
+  .track div { height: 100%; transition: width .25s; } #fv { background: var(--ink); } #fe { background: var(--up); }
+  .track::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; border-left: 2px dashed var(--soft); }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-top: 8px; font-size: 15px; }
+  .legend i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 6px; }
+  #truth { font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 15px; }
+  th, td { text-align: left; padding: 9px 12px 9px 0; border-bottom: 1px solid var(--line); vertical-align: top; } th:not(:first-child), td:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+  a { color: inherit; } footer { margin-top: 28px; color: var(--soft); font-size: 15px; }
+  @media (max-width: 760px) { .lab { grid-template-columns: 1fr; } main { padding-top: 26px; } .result { grid-template-columns: 1fr; } .part { grid-template-columns: 7.6em 4.4em 1fr; font-size: 13px; } }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Can a voice and a glance hint at Parkinson's?</h1>
+  <p class="lead">Pick a person's voice recording and move the eye measurements. Two models score them, and the scores are combined. Everything runs in your browser.</p>
+  <p class="note"><b>This is a student research project, not a medical test.</b> On people it has never heard, the voice model is only a little better than guessing.</p>
+
+  <div class="lab">
+    <section class="panel">
+      <h2>1. Voice</h2>
+      <p class="hint">Six real people from a public dataset. The voice model was trained without them.</p>
+      <div class="people" id="people"></div>
+      <div class="parts" id="parts"></div>
+      <div class="key"><span>towards healthy</span><span>towards Parkinson's</span></div>
+    </section>
+    <section class="panel">
+      <h2>2. Eye movement</h2>
+      <p class="hint">Starts at the average of the training data. Units are the dataset's own.</p>
+      <div id="eyes"></div>
+      <p style="margin-top:14px"><button id="reset">Back to average</button></p>
+    </section>
+    <section class="panel wide">
+      <h2>3. Combined score</h2>
+      <div class="result" style="margin-top:12px" aria-live="polite">
+        <div class="big" id="score"></div>
+        <div>
+          <div class="track"><div id="fv"></div><div id="fe"></div></div>
+          <div class="legend"><span><i style="background:var(--ink)"></i>Voice <b id="v"></b>, counts for 60%</span><span><i style="background:var(--up)"></i>Eye <b id="e"></b>, counts for 40%</span><span>Dashed line: 50%</span></div>
+        </div>
+      </div>
+      <p id="truth" style="margin-top:14px"></p>
+      <p class="hint">The voices and the eye data come from different people, so a combined score here shows how the maths works. It is not a result for a real person.</p>
+    </section>
+    <section class="panel wide">
+      <h2>How well does the voice part work?</h2>
+      <p class="hint" id="about"></p>
+      <div style="overflow-x:auto"><table id="tbl"></table></div>
+      <p>The same data looks far better when recordings of one person land in both training and test. The model can then recognise the speaker, not the disease. Splitting by person is the honest test.</p>
+      <p style="margin-top:10px">AUROC is the chance that a person with Parkinson's scores higher than one without: 0.5 is a coin flip, 1 is perfect.</p>
+    </section>
+  </div>
+  <footer><a href="https://github.com/agam1234555/AI-PARKINSON-DETECTION">Code and method on GitHub</a>. Voice data: Little et al. (2007), UCI Machine Learning Repository, CC BY 4.0.</footer>
+</main>
+<script src="model.js"></script>
+<script>
+const $ = (id) => document.getElementById(id), pct = (x) => Math.round(100 * x) + "%";
+const SHOW = [["MDVP:Fo(Hz)", "Average pitch", (v) => v.toFixed(0) + " Hz"], ["MDVP:Fhi(Hz)", "Highest pitch", (v) => v.toFixed(0) + " Hz"], ["MDVP:Flo(Hz)", "Lowest pitch", (v) => v.toFixed(0) + " Hz"],
+  ["jitter", "Pitch shakiness", (v) => (100 * v).toFixed(2) + "%"], ["shimmer", "Loudness shake", (v) => (100 * v).toFixed(1) + "%"], ["noise", "Breathiness", (v) => v.toFixed(1) + " dB"]];
+const groupOf = (f) => (/Jitter|RAP|PPQ/.test(f) && !/APQ/.test(f) ? "jitter" : /Shimmer|APQ/.test(f) ? "shimmer" : /HNR|NHR/.test(f) ? "noise" : f);
+const headline = { jitter: "MDVP:Jitter(%)", shimmer: "MDVP:Shimmer", noise: "HNR" };
+
+(async () => {
+  let model, m;
+  try {
+    const get = async (f) => { const r = await fetch(f); if (!r.ok) throw new Error(f); return r; };
+    model = await (await get("model.json")).json();
+    m = Screening.create(model, await (await get("eye.bin")).arrayBuffer());
+  } catch { $("people").textContent = "The models could not be loaded. Please reload the page."; return; }
+  let who = 0;
+  const F = model.voice.features;
+  model.people.forEach((_, i) => {
+    const b = document.createElement("button");
+    b.textContent = "Person " + "ABCDEF"[i]; b.onclick = () => { who = i; draw(); };
+    $("people").append(b);
+  });
+  $("parts").innerHTML = SHOW.map(([, name]) => `<div class="part"><b>${name}</b><span class="num"></span><div class="axis"><i></i></div></div>`).join("");
+  $("eyes").innerHTML = model.eye.ranges.map(([name, mean, sd], i) => `<label><span>${name}</span><span></span><input type="range" data-i="${i}" min="${Math.max(0, mean - 2.5 * sd)}" max="${mean + 2.5 * sd}" step="any" value="${mean}"></label>`).join("");
+  const sliders = [...document.querySelectorAll("input[type=range]")];
+  sliders.forEach((s) => s.addEventListener("input", draw));
+  $("reset").onclick = () => { sliders.forEach((s, i) => { s.value = model.eye.ranges[i][1]; }); draw(); };
+
+  function draw() {
+    const p = model.people[who], parts = m.voiceParts(p.values), sums = {};
+    F.forEach((f, i) => { sums[groupOf(f)] = (sums[groupOf(f)] || 0) + parts[i]; });
+    [...$("people").children].forEach((b, i) => b.setAttribute("aria-pressed", i === who));
+    SHOW.forEach(([key, , fmt], i) => {
+      const row = $("parts").children[i], x = Math.max(-1, Math.min(1, sums[key] / 1.2)), bar = row.querySelector("i");
+      row.querySelector(".num").textContent = fmt(p.values[F.indexOf(headline[key] || key)]);
+      Object.assign(bar.style, { width: 50 * Math.abs(x) + "%", left: (x < 0 ? 50 + 50 * x : 50) + "%", background: x < 0 ? "var(--down)" : "var(--up)" });
+    });
+    const eyes = sliders.map((s) => Number(s.value));
+    sliders.forEach((s, i) => { s.parentNode.children[1].textContent = eyes[i].toLocaleString("en", { maximumFractionDigits: 0 }); });
+    const v = m.voice(p.values), e = m.eye(eyes), s = m.fuse(v, e);
+    $("v").textContent = pct(v); $("e").textContent = pct(e); $("score").textContent = pct(s);
+    $("fv").style.width = 100 * model.weights[0] * v + "%"; $("fe").style.width = 100 * model.weights[1] * e + "%";
+    const right = (v > model.threshold) === p.parkinsons;
+    $("truth").textContent = `Person ${"ABCDEF"[who]} ${p.parkinsons ? "has" : "does not have"} Parkinson's. The voice model on its own gets this one ${right ? "right" : "wrong"}.`;
+  }
+  draw();
+  const M = model.metrics;
+  $("about").textContent = `${M.recordings} recordings of ${M.people} people, ${pct(M.share_with_parkinsons)} of them from people with Parkinson's.`;
+  $("tbl").innerHTML = "<tr><th>Voice model</th><th>AUROC, same people in training and test</th><th>AUROC, new people</th><th>Balanced accuracy, new people</th></tr>" +
+    Object.entries(M.models).map(([k, r]) => `<tr><td>${k}</td><td>${r.split_by_recording.auroc.toFixed(2)}</td><td>${r.split_by_person.auroc.toFixed(2)}</td><td>${pct(r.split_by_person.balanced_accuracy)}</td></tr>`).join("");
+})();
+</script>
+</body>
+</html>

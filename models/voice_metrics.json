@@ -1,0 +1,39 @@
+{
+  "recordings": 195,
+  "people": 32,
+  "share_with_parkinsons": 0.754,
+  "models": {
+    "Random forest, 22 features (original design)": {
+      "split_by_recording": {
+        "accuracy": 0.908,
+        "balanced_accuracy": 0.846,
+        "auroc": 0.949,
+        "sensitivity": 0.967,
+        "specificity": 0.725
+      },
+      "split_by_person": {
+        "accuracy": 0.77,
+        "balanced_accuracy": 0.626,
+        "auroc": 0.756,
+        "sensitivity": 0.91,
+        "specificity": 0.342
+      }
+    },
+    "Logistic regression, 16 measured features (used)": {
+      "split_by_recording": {
+        "accuracy": 0.682,
+        "balanced_accuracy": 0.698,
+        "auroc": 0.817,
+        "sensitivity": 0.667,
+        "specificity": 0.729
+      },
+      "split_by_person": {
+        "accuracy": 0.651,
+        "balanced_accuracy": 0.599,
+        "auroc": 0.693,
+        "sensitivity": 0.702,
+        "specificity": 0.496
+      }
+    }
+  }
+}
