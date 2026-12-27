@@ -6,6 +6,8 @@ A student research project that scores two easy-to-collect signals, a held "aaah
 
 **[Try the live demo](https://agam1234555.github.io/AI-PARKINSON-DETECTION/)**. It runs in your browser.
 
+**[Open the live server version](https://ai-parkinson-detection-bdtaf6ax9hyzmubhnxwd9c.streamlit.app/)**. This one runs the Python app: recordings you add there are uploaded to Streamlit's server and analysed on it, and the app deletes its temporary copy after the analysis. If the app is asleep, click the button on the page to wake it.
+
 > [!WARNING]
 > This is not a medical test. On people it has never heard, the voice model is only a little better than guessing.
 
